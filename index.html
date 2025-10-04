@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Peta Web Flores Timur</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin=""/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-search/2.9.9/leaflet-search.min.css">
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        #map {
+            height: calc(100% - 56px); /* 56px is the default navbar height */
+            width: 100%;
+        }
+        .legend-item {
+            padding-left: 20px;
+            padding-top: 5px;
+            line-height: 1.8;
+            color: #333;
+            font: 14px Arial, Helvetica, sans-serif;
+        }
+        .legend-item i {
+            width: 18px;
+            height: 18px;
+            float: left;
+            margin-right: 8px;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">Flores Timur</a>
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item">
+                    <a class="nav-link" href="#" data-bs-toggle="modal" data-bs-target="#aboutModal">Tentang</a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <div id="map"></div>
+
+    <!-- Bootstrap Modal -->
+    <div class="modal fade" id="infoModal" tabindex="-1" aria-labelledby="infoModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="infoModalLabel">Informasi Kecamatan</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="infoModalBody">
+                    ...
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- About Modal -->
+    <div class="modal fade" id="aboutModal" tabindex="-1" aria-labelledby="aboutModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="aboutModalLabel">Tentang</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Nama : Naiya Agustin Putri Widodo</p>
+                    <p>NIM : 24/539769/SV/24669</p>
+                    <p>Kelompok : PGWEB A</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-search/2.9.9/leaflet-search.min.js"></script>
+    <script>
+        var map = L.map('map').setView([-8.34, 122.98], 10);
+
+        var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(map);
+
+        var googleStreets = L.tileLayer('http://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{
+            maxZoom: 20,
+            subdomains:['mt0','mt1','mt2','mt3']
+        });
+
+        var googleSat = L.tileLayer('http://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{
+            maxZoom: 20,
+            subdomains:['mt0','mt1','mt2','mt3']
+        });
+
+        var baseLayers = {
+            "OpenStreetMap": osm,
+            "Google Streets": googleStreets,
+            "Google Satellite": googleSat
+        };
+
+        var overlays = {};
+        let batasKecamatanLayer;
+
+        var layerControl = L.control.layers(baseLayers, overlays).addTo(map);
+        var infoModal = new bootstrap.Modal(document.getElementById('infoModal'));
+
+        map.createPane('batas_kecamatan_pane');
+        map.getPane('batas_kecamatan_pane').style.zIndex = 400;
+        map.createPane('sungai_pane');
+        map.getPane('sungai_pane').style.zIndex = 401;
+        map.createPane('jalan_pane');
+        map.getPane('jalan_pane').style.zIndex = 402;
+        map.createPane('toponimi_pane');
+        map.getPane('toponimi_pane').style.zIndex = 403;
+
+        function getColor(d) {
+            return d > 30000 ? '#5e2605' :
+                   d > 15000 ? '#8b4513' :
+                                '#d2b48c';
+        }
+
+        function style(feature) {
+            return {
+                fillColor: getColor(feature.properties.Penduduk),
+                weight: 2,
+                opacity: 1,
+                color: 'white',
+                dashArray: '3',
+                fillOpacity: 0.7,
+                pane: 'batas_kecamatan_pane'
+            };
+        }
+
+        function addGeoJsonLayer(url, layerName, options) {
+            return fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    var geoJsonLayer = L.geoJSON(data, options);
+                    layerControl.addOverlay(geoJsonLayer, layerName);
+                    if (layerName === 'Batas Kecamatan') { 
+                        batasKecamatanLayer = geoJsonLayer;
+                        geoJsonLayer.addTo(map);
+                    }
+                });
+        }
+
+        Promise.all([
+            addGeoJsonLayer('data/toponimi.geojson', 'Toponimi', {
+                pane: 'toponimi_pane',
+                onEachFeature: function(feature, layer) {
+                    layer.bindPopup(feature.properties.NAMOBJ);
+                }
+            }),
+            addGeoJsonLayer('data/jalan.geojson', 'Jalan', {
+                pane: 'jalan_pane',
+                style: function(feature) {
+                    let weight;
+                    switch (feature.properties.NAMA_UNSUR) {
+                        case 'Jalan Propinsi': weight = 3; break;
+                        case 'Jalan Kabupaten': weight = 2; break;
+                        default: weight = 1;
+                    }
+                    return { color: "#FF0000", weight: weight };
+                }
+            }),
+            addGeoJsonLayer('data/sungai.geojson', 'Sungai', {
+                pane: 'sungai_pane',
+                style: {color: "#0000FF", weight: 1.5}
+            }),
+            addGeoJsonLayer('data/batas_kecamatan.geojson', 'Batas Kecamatan', {
+                style: style,
+                onEachFeature: function(feature, layer) {
+                    layer.bindTooltip(feature.properties.WADMKC, { sticky: true });
+                    layer.on('click', function(e) {
+                        var props = e.target.feature.properties;
+                        document.getElementById('infoModalLabel').textContent = `Kecamatan: ${props.WADMKC}`;
+                        document.getElementById('infoModalBody').innerHTML = `<i class="bi bi-person-arms-up"></i> <strong>Jumlah Penduduk:</strong> ${props.Penduduk}`;
+                        infoModal.show();
+                    });
+                }
+            })
+        ]).then(() => {
+            console.log("All layers loaded.");
+
+            var searchControl = new L.Control.Search({
+                layer: batasKecamatanLayer,
+                propertyName: 'WADMKC',
+                marker: false,
+                moveToLocation: function(latlng, title, map) {
+                    map.setView(latlng, 12);
+                }
+            });
+
+            map.addControl(searchControl);
+
+            const layerslist = document.querySelector('.leaflet-control-layers-overlays');
+
+            // For Batas Kecamatan
+            const batasKecamatanLabel = Array.from(layerslist.querySelectorAll('span')).find(el => el.textContent.trim() === 'Batas Kecamatan');
+            if (batasKecamatanLabel) {
+                const legendHtml = `
+                    <div class="legend-item">
+                        <strong>Jumlah Penduduk</strong><br>
+                        <i style="background:#5e2605"></i> &gt; 30000<br>
+                        <i style="background:#8b4513"></i> 15000 - 30000<br>
+                        <i style="background:#d2b48c"></i> &lt; 15000
+                    </div>`;
+                batasKecamatanLabel.parentElement.insertAdjacentHTML('beforeend', legendHtml);
+            }
+
+            // For Jalan
+            const jalanLabel = Array.from(layerslist.querySelectorAll('span')).find(el => el.textContent.trim() === 'Jalan');
+            if (jalanLabel) {
+                const legendHtml = `
+                    <div class="legend-item">
+                        <strong>Jalan</strong><br>
+                        <div style="display: flex; align-items: center;"><div style="width: 20px; height: 3px; background-color: #FF0000; margin-right: 5px;"></div>Jalan Propinsi</div>
+                        <div style="display: flex; align-items: center;"><div style="width: 20px; height: 2px; background-color: #FF0000; margin-right: 5px;"></div>Jalan Kabupaten</div>
+                        <div style="display: flex; align-items: center;"><div style="width: 20px; height: 1px; background-color: #FF0000; margin-right: 5px;"></div>Jalan Lain</div>
+                    </div>`;
+                jalanLabel.parentElement.insertAdjacentHTML('beforeend', legendHtml);
+            }
+
+            // For Sungai
+            const sungaiLabel = Array.from(layerslist.querySelectorAll('span')).find(el => el.textContent.trim() === 'Sungai');
+            if (sungaiLabel) {
+                const legendHtml = `
+                    <div class="legend-item">
+                        <strong>Sungai</strong><br>
+                        <div style="display: flex; align-items: center;"><div style="width: 20px; height: 1.5px; background-color: #0000FF; margin-right: 5px;"></div>Sungai</div>
+                    </div>`;
+                sungaiLabel.parentElement.insertAdjacentHTML('beforeend', legendHtml);
+            }
+        });
+
+
+
+    </script>
+</body>
+</html>
